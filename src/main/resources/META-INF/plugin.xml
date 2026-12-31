@@ -1,0 +1,53 @@
+<idea-plugin>
+  <id>com.chriscarini.jetbrains.rust-analyzer-lsp-intellij-plugin</id>
+
+  <name>rust-analyzer LSP</name>
+
+  <vendor>Ryan Bower</vendor>
+
+  <description><![CDATA[
+    rust-analyzer LSP-based plugin for IntelliJ-based IDEs.
+  ]]></description>
+
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.lsp</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+
+    <platform.lsp.integrationProvider
+        implementation="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerLspServerSupportProvider"/>
+
+    <projectConfigurable
+        parentId="language"
+        id="com.chriscarini.jetbrains.rust-analyzer-lsp-intellij-plugin.settings"
+        displayName="rust-analyzer"
+        nonDefaultProject="true"
+        instance="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerConfigurable"/>
+
+    <notificationGroup id="rust-analyzer LSP" displayType="BALLOON"/>
+
+    <editorFactoryDocumentListener
+        implementation="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerDocumentListener"/>
+
+  </extensions>
+
+  <projectListeners>
+    <listener
+        class="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerTomlListener"
+        topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    <listener
+        class="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerRustFileListener"
+        topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+  </projectListeners>
+
+  <actions>
+    <action
+        id="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.ApplyCheckFixes"
+        class="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerApplyCheckFixesAction"
+        text="Apply Check Fixes in File"
+        description="Apply every machine-applicable fix from rust-analyzer's last check, such as cargo dylint, to the current file">
+      <synonym text="Apply Dylint Fixes"/>
+      <add-to-group group-id="CodeMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>
