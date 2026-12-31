@@ -32,7 +32,7 @@ final class RustAnalyzerRustFileListener implements BulkFileListener {
       if (event instanceof VFileContentChangeEvent change) {
         VirtualFile file = change.getFile();
         if (RustAnalyzerLspServerSupportProvider.isRustFile(file) && index.isInContent(file)) {
-          RustAnalyzerCheckState.getInstance(project).rustFilesChanged();
+          RustAnalyzerCheckState.getInstance(project).rustFileChanged(file);
           return;
         }
       }

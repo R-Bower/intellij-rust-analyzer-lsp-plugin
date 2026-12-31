@@ -88,8 +88,7 @@ final class RustAnalyzerConfigurable implements SearchableConfigurable {
         .addComponentToRightColumn(comment("The check reads files from disk, so the edited Rust file is saved first."))
         .addComponent(checkSavedPackageOnly)
         .addComponentToRightColumn(comment("Faster when other packages depend on the one you edit, because they "
-            + "aren't checked again. The open file's package is checked when rust-analyzer starts, and other packages "
-            + "when you save one of their files."))
+            + "aren't checked again. A package is checked when you select one of its files or save one."))
         .addSeparator()
         .addComponent(comment("Code | Apply Check Fixes in File"))
         .addComponent(applyMaybeIncorrectFixes)

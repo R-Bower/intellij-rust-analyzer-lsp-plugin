@@ -38,6 +38,9 @@
     <listener
         class="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerRustFileListener"
         topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    <listener
+        class="com.chriscarini.jetbrains.rustanalyzerlspintellijplugin.RustAnalyzerEditorListener"
+        topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
   </projectListeners>
 
   <actions>

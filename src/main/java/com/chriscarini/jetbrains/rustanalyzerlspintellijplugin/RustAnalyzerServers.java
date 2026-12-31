@@ -3,9 +3,7 @@ package com.chriscarini.jetbrains.rustanalyzerlspintellijplugin;
 import com.google.gson.JsonObject;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.editor.Document;
-import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
-import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.platform.lsp.api.LspClient;
 import com.intellij.platform.lsp.api.LspClientManager;
@@ -42,25 +40,6 @@ final class RustAnalyzerServers {
   }
 
   /**
-   * Runs the check for the package of the file in the selected editor when the check is limited to the saved file's
-   * package. rust-analyzer then skips the workspace-wide check it runs once it has loaded the workspace, which would
-   * otherwise leave the open package unchecked until a file is saved.
-   */
-  static void checkSelectedFileIfPackageOnly(@NotNull Project project) {
-    if (!RustAnalyzerClientConfig.checksSavedPackageOnly(RustAnalyzerClientConfig.build(project))) {
-      return;
-    }
-    ApplicationManager.getApplication().invokeLater(() -> {
-      Editor editor = FileEditorManager.getInstance(project).getSelectedTextEditor();
-      VirtualFile file = editor == null ? null : FileDocumentManager.getInstance().getFile(editor.getDocument());
-      LspClient client = client(project);
-      if (file != null && client != null && RustAnalyzerLspServerSupportProvider.isRustFile(file)) {
-        runCheck(client, file);
-      }
-    }, project.getDisposed());
-  }
-
-  /**
    * Runs the check again after a fix edited {@code documents}. The check reads files from disk, so the edited Rust files
    * are saved, and rust-analyzer starts the check when it gets the save. When {@code checkOnSave} is off, the check is
    * started explicitly instead.
@@ -90,7 +69,7 @@ final class RustAnalyzerServers {
   }
 
   /** Runs the check for the package of {@code file}, or for the whole workspace when it is {@code null}. */
-  private static void runCheck(@NotNull LspClient client, @Nullable VirtualFile file) {
+  static void runCheck(@NotNull LspClient client, @Nullable VirtualFile file) {
     RustAnalyzerLanguageServer.RunFlycheckParams params =
         new RustAnalyzerLanguageServer.RunFlycheckParams(file == null ? null : client.getDocumentIdentifier(file));
     client.sendNotification(server -> {
@@ -105,6 +84,7 @@ final class RustAnalyzerServers {
    * {@link RustAnalyzerLspServerSupportProvider} answers with a freshly built configuration.
    */
   static void configurationChanged(@NotNull Project project) {
+    RustAnalyzerCheckState.getInstance(project).configurationChanged();
     for (LspClient client : LspClientManager.getInstance(project).getClients(RustAnalyzerLspServerSupportProvider.class)) {
       client.sendNotification(server -> {
         server.getWorkspaceService().didChangeConfiguration(new DidChangeConfigurationParams(new JsonObject()));

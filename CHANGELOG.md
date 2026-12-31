@@ -14,6 +14,8 @@
 - Code | Apply Check Fixes in File, which applies every machine-applicable fix from the last check, such as Dylint suggestions, with an option to also apply fixes marked "maybe incorrect"
 - Option to check only the package of the saved file, not the whole workspace
 - Applying a quick fix or Apply Check Fixes in File saves the file, which runs the check again
+- Selecting a Rust file runs the check for it when no check has covered it since the last change
+- Apply Check Fixes in File checks a file that changed since the last check, then applies its fixes
 
 ### Changed
 

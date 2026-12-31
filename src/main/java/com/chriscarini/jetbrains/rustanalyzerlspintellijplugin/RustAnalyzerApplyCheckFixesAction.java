@@ -5,6 +5,7 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
@@ -75,20 +76,53 @@ public final class RustAnalyzerApplyCheckFixesAction extends AnAction implements
     if (project == null || editor == null) {
       return;
     }
+    FileDocumentManager manager = FileDocumentManager.getInstance();
     Document document = editor.getDocument();
-    VirtualFile file = FileDocumentManager.getInstance().getFile(document);
+    VirtualFile file = manager.getFile(document);
     LspClient client = RustAnalyzerServers.client(project);
     if (file == null || client == null) {
       HintManager.getInstance().showErrorHint(editor, "rust-analyzer isn't running.");
       return;
     }
-    if (FileDocumentManager.getInstance().isDocumentUnsaved(document)
-        || !RustAnalyzerCheckState.getInstance(project).latestChangesChecked()) {
-      HintManager.getInstance().showInformationHint(editor,
-          "rust-analyzer hasn't checked the latest changes yet. Save, wait for the check to finish, then try again.");
+    RustAnalyzerCheckState state = RustAnalyzerCheckState.getInstance(project);
+    boolean unsaved = manager.isDocumentUnsaved(document);
+    if (unsaved || !state.latestChangesChecked()) {
+      checkThenApply(project, editor, file, state, unsaved);
       return;
     }
+    requestFixes(project, editor, file, client);
+  }
 
+  /**
+   * The fixes from the last check would edit the wrong text, so this saves the file, runs the check and applies the
+   * fixes once it finishes. Nothing is applied if the file changes before then.
+   */
+  private static void checkThenApply(@NotNull Project project, @NotNull Editor editor, @NotNull VirtualFile file,
+      @NotNull RustAnalyzerCheckState state, boolean unsaved) {
+    Document document = editor.getDocument();
+    if (unsaved) {
+      FileDocumentManager.getInstance().saveDocument(document);
+    }
+    long modificationStamp = document.getModificationStamp();
+    HintManager.getInstance().showInformationHint(editor,
+        "Checking the file. Its fixes are applied when rust-analyzer's check finishes.");
+    state.afterLatestChangesChecked(() -> ApplicationManager.getApplication().invokeLater(() -> {
+      LspClient client = RustAnalyzerServers.client(project);
+      if (client != null && !editor.isDisposed() && document.getModificationStamp() == modificationStamp) {
+        requestFixes(project, editor, file, client);
+      }
+    }, project.getDisposed()));
+    ApplicationManager.getApplication().executeOnPooledThread(() -> {
+      // Saving already started the check, unless checkOnSave is off.
+      if (!unsaved || !RustAnalyzerClientConfig.checksOnSave(RustAnalyzerClientConfig.build(project))) {
+        state.requestCheck(file);
+      }
+    });
+  }
+
+  private static void requestFixes(@NotNull Project project, @NotNull Editor editor, @NotNull VirtualFile file,
+      @NotNull LspClient client) {
+    Document document = editor.getDocument();
     long modificationStamp = document.getModificationStamp();
     CodeActionParams params = new CodeActionParams(client.getDocumentIdentifier(file), wholeDocument(document),
         new CodeActionContext(List.of(), List.of(CodeActionKind.SourceFixAll)));

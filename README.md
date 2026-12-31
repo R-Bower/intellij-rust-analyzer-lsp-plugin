@@ -38,17 +38,21 @@ Turn on **Run Dylint instead of cargo check** to see [Dylint](https://github.com
 
 By default, rust-analyzer runs its check, `cargo check` or `cargo dylint`, when you save. Turn on **Check automatically after typing stops, not just on save** to run it once you pause for the **Delay**, 1000 ms by default. The check reads files from disk, so the plugin saves the edited Rust file first, like VS Code's `files.autoSave: afterDelay`. Only one check runs at a time. A new check stops the one still running, and typing again before the delay passes skips the pending save.
 
+## Checking the file you open
+
+rust-analyzer runs its check when you save, and once at startup after it has primed its caches, which can take a while in a large workspace. Selecting a file doesn't start a check, so the plugin starts one when you select a Rust file that no check has covered since the last change. If rust-analyzer is still loading the workspace, or a check is running, it waits for that to finish first. With the whole workspace checked, one check covers every file. With only the saved file's package checked, each package is checked the first time you select one of its files.
+
 ## Checking only the package you edit
 
 By default, rust-analyzer checks the whole Cargo workspace after a save. Turn on **Check only the package of the saved file, not the whole workspace** to check just the package that contains the file, plus the workspace packages it depends on. This helps most when other packages depend on the one you edit, because they aren't checked again. For a package nothing else depends on, it changes little.
 
-The plugin sets `check.workspace = false`. With Dylint it also passes `--package {label}`, which rust-analyzer replaces with the saved file's package. rust-analyzer then skips its workspace-wide check at startup, so the plugin checks the package of the file in the selected editor instead. Other packages are checked the first time you save one of their files. A package's first check can take longer than later ones, because Cargo builds its dependencies again with that package's features. If `rust-analyzer.toml` sets `check.overrideCommand`, add `{label}` to it yourself.
+The plugin sets `check.workspace = false`. With Dylint it also passes `--package {label}`, which rust-analyzer replaces with the saved file's package. rust-analyzer then skips its workspace-wide check at startup. A package's first check can take longer than later ones, because Cargo builds its dependencies again with that package's features. If `rust-analyzer.toml` sets `check.overrideCommand`, add `{label}` to it yourself.
 
 ## Applying all fixes in a file
 
 **Code | Apply Check Fixes in File** applies every machine-applicable suggestion from the last check, such as a Dylint lint's suggested replacement, to the current Rust file. It's one undo step. To give it a shortcut, search for "Apply Check Fixes" in **Settings | Keymap**.
 
-It applies only fixes that rustc marks as machine-applicable. To also apply fixes that rustc marks "maybe incorrect", turn on **Also apply fixes marked "maybe incorrect"**. Such a fix can need a manual change afterwards. Either way, it skips fixes that touch other files and fixes that overlap one it already applied. A lint has to come with a suggestion, for example through `span_lint_and_sugg`, for there to be anything to apply. The fixes come from the last check, so the action waits until the file is saved and a check has finished since the last change.
+It applies only fixes that rustc marks as machine-applicable. To also apply fixes that rustc marks "maybe incorrect", turn on **Also apply fixes marked "maybe incorrect"**. Such a fix can need a manual change afterwards. Either way, it skips fixes that touch other files and fixes that overlap one it already applied. A lint has to come with a suggestion, for example through `span_lint_and_sugg`, for there to be anything to apply. The fixes come from the last check. If the file has changed since then, the action saves it, runs the check and applies the fixes when the check finishes. Nothing is applied if you edit the file before that.
 
 Applying fixes saves the file, so rust-analyzer runs the check again and its warnings match the fixed code. This applies to this action and to single quick fixes from the light bulb.
 
